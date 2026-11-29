@@ -2335,12 +2335,699 @@ function ws_madhurim(gk,li){const lad=LEVELS[gk].madhurim,L=lad[li];
   {h:'Impact log — what actually happened',items:['Target: '+L.impact+(L.boost?' × '+scale:'')],write:2}
  ],ans:['✅ Level up when: '+L.impact.toLowerCase()+'.'+(L.boost?' (scaled '+scale+'× for Independent Study tier '+L.boost+')':'')]};}
 
+/* Extra maths topics (Sarah, 9 / Mirayah, 7). Uses app globals R, P, shuf, NAMES.
+   Standards: CCSS = Common Core State Standards for Mathematics; England = National Curriculum
+   mathematics programmes of study; NCERT = Joyful Mathematics (Class 2) / Maths Mela (Class 4). */
+const TOPICS_MATHS=(function(){
+ /* take n question makers at random; each returns [question, answer] */
+ function sheet(makers,n){
+  const out=shuf(makers).slice(0,n||3).map(f=>f());
+  return {items:out.map((q,i)=>(i+1)+')  '+q[0]),ans:out.map(q=>q[1]),write:1};
+ }
+ /* same, but keeps the written order (used when later questions refer to an earlier picture) */
+ function fixed(qs){return {items:qs.map((q,i)=>(i+1)+')  '+q[0]),ans:qs.map(q=>q[1]),write:1};}
+ const gcd=(a,b)=>b?gcd(b,a%b):a;
+ const pick=(a,n)=>shuf(a).slice(0,n);
+ const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+ const factors=n=>range(1,n).filter(i=>n%i===0);
+ const frac=(a,b)=>a+'/'+b;
+ const simp=(a,b)=>{const g=gcd(a,b);return g>1?frac(a,b)+' (= '+frac(a/g,b/g)+')':frac(a,b);};
+ const sign=(a,b)=>a>b?'&gt;':'&lt;';
+ const svg=(w,h,body)=>'<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" style="vertical-align:middle">'+body+'</svg>';
+ const clockTime=t=>{const h=Math.floor(t/60),m=t%60;return t===720?'12:00 noon':((h+11)%12+1)+':'+String(m).padStart(2,'0')+(h<12?' a.m.':' p.m.');};
+ const span=d=>{const h=Math.floor(d/60),m=d%60;return [h?h+(h>1?' hours':' hour'):'',m?m+' minutes':''].filter(Boolean).join(' ');};
+ const hundredths=v=>Math.floor(v/100)+'.'+String(v%100).padStart(2,'0');
+ const short=v=>hundredths(v).replace(/0$/,'');
+
+ /* ---------- SARAH ---------- */
+ function sFactors(){return sheet([
+  ()=>{const n=P([12,16,18,20,24,28,30,32,36,40,42,45,48]);return ['Write ALL the factors of '+n+'.',factors(n).join(', ')];},
+  ()=>{const k=R(3,9),yes=k*R(4,12),no=pick(range(k*3,k*12).filter(x=>x%k),3);
+   return ['Which one of these is a multiple of '+k+'?  '+shuf([yes,...no]).join(',  '),String(yes)];},
+  ()=>{const[a,b]=P([[2,3],[2,5],[2,7],[3,4],[3,5],[4,5],[4,6],[6,8],[6,9],[3,7],[4,10],[6,10]]);
+   return ['Find the smallest number that is a multiple of both '+a+' and '+b+'.',String(a*b/gcd(a,b))];},
+  ()=>{const g=R(2,8),[x,y]=P([[2,3],[3,4],[2,5],[3,5],[4,5],[5,6]]);
+   return ['Find the biggest number that is a factor of both '+g*x+' and '+g*y+'.',String(g)];}
+ ]);}
+ function sFractions(){return sheet([
+  ()=>{const b=R(3,9),a=P(range(1,b-1).filter(x=>gcd(x,b)===1)),k=R(2,5);
+   return ['Make equal fractions:  '+frac(a,b)+' = ____/'+b*k,frac(a*k,b*k)];},
+  ()=>{let x,y;
+   if(R(0,1)){const d=R(5,12),[a,b]=pick(range(1,d-1),2);x=[a,d];y=[b,d];}
+   else{const n=R(1,4),[c,d]=pick(range(n+1,12),2);x=[n,c];y=[n,d];}
+   return ['Write &gt; or &lt; in the circle:  '+frac(...x)+'  ○  '+frac(...y),sign(x[0]/x[1],y[0]/y[1])];},
+  ()=>{const d=R(5,12),a=R(1,d-3),b=R(1,d-1-a),nm=P(NAMES);
+   return [nm+' painted '+frac(a,d)+' of a fence in the morning and '+frac(b,d)+' of it in the evening. What fraction of the fence is painted now?',simp(a+b,d)];},
+  ()=>{const d=R(5,12),a=R(3,d-1),b=R(1,a-1);return ['Subtract:  '+frac(a,d)+' − '+frac(b,d)+' = ______',simp(a-b,d)];}
+ ]);}
+ function sDivision(){const qr=()=>{const d=R(3,9),q=R(6,24),r=R(1,d-1);return {d,q,r,n:d*q+r};};
+  return sheet([
+  ()=>{const{d,q,r,n}=qr();return [n+' ÷ '+d+' = ______ remainder ______',q+' remainder '+r];},
+  ()=>{const{d,q,r,n}=qr();return [P(NAMES)+' packs '+n+' shells into boxes of '+d+'. How many boxes are full, and how many shells are left over?',q+' full boxes, '+r+' left over'];},
+  ()=>{const{d,q,r,n}=qr();return ['A mystery number divided by '+d+' gives '+q+' remainder '+r+'. What is the number?',String(n)];},
+  ()=>{const{d,q,r,n}=qr();return [n+' children are going on a trip. Each van takes '+d+' children. How many vans are needed so that everyone can go?',String(q+1)+' vans'];}
+ ]);}
+ function sDecimals(){return sheet([
+  ()=>{const d=pick(range(1,9),4),num=''+d[0]+d[1]+'.'+d[2]+d[3],i=R(0,3);
+   return ['In the number '+num+', what is the value of the digit '+d[i]+'?',[String(d[i]*10),String(d[i]),'0.'+d[i],'0.0'+d[i]][i]];},
+  ()=>{const v=R(1,9)*10+R(1,9);return ['Write '+v+'/100 as a decimal.',hundredths(v)];},
+  ()=>{const w=R(1,9),t=R(2,8),a=w*100+t*10,b=w*100+(t+P([-1,0]))*10+R(1,9),[x,y]=shuf([a,b]);
+   return ['Write &gt; or &lt; in the circle:  '+short(x)+'  ○  '+short(y),sign(x,y)];},
+  ()=>{const w=R(1,20),t=R(1,9),h=R(1,9);
+   return ['Write as a decimal:  ones = '+w+', tenths = '+t+', hundredths = '+h+'.',w+'.'+t+h];}
+ ]);}
+ function sAngles(){const kind=d=>d<90?'acute':d>90?'obtuse':'right';
+  const deg=()=>P([R(15,85),90,R(95,170)]);
+  return sheet([
+  ()=>{const d=P([R(25,65),90,R(115,155)]),rot=R(0,359),pt=a=>(80+60*Math.cos(a*Math.PI/180)).toFixed(1)+','+(80-60*Math.sin(a*Math.PI/180)).toFixed(1);
+   return ['Is this angle acute, right or obtuse? '+svg(160,160,'<polyline points="'+pt(rot)+' 80,80 '+pt(rot+d)+'" fill="none" stroke="#333" stroke-width="2"/>'),kind(d)];},
+  ()=>{const d=deg();return ['An angle measures '+d+'°. Is it acute, right or obtuse?',kind(d)];},
+  ()=>{const h=P([1,2,3,4,5,7,8,9,10,11]),d=Math.min(h,12-h)*30;
+   return ['At '+h+' o’clock, is the smaller angle between the clock hands acute, right or obtuse?',kind(d)];},
+  ()=>{const a=R(15,85),r=90,o=R(95,170),s=shuf([a,r,o]),w=P(['acute','obtuse']);
+   return ['Which of these angles is '+w+'?  '+s.map(x=>x+'°').join(',  '),(w==='acute'?a:o)+'°'];}
+ ]);}
+ function sAreaPerimeter(){return sheet([
+  ()=>{const w=R(3,9),l=R(w+1,15);return ['A rectangle is '+l+' cm long and '+w+' cm wide. Find its area.',l*w+' square cm'];},
+  ()=>{const w=R(4,15),l=R(w+1,30);return [P(NAMES)+' walks once around the edge of a garden '+l+' m long and '+w+' m wide. How far is that?',2*(l+w)+' m'];},
+  ()=>{const w=R(3,9),l=R(w+1,12);return ['A rectangle has an area of '+l*w+' square cm. It is '+l+' cm long. How wide is it?',w+' cm'];},
+  ()=>{const s=R(3,12);return ['The perimeter of a square is '+4*s+' cm. How long is one side, and what is the area?',s+' cm; '+s*s+' square cm'];}
+ ]);}
+ function sConversion(){return sheet([
+  ()=>{const a=R(2,9),b=R(1,99);return [a+' m '+b+' cm = ______ cm',(a*100+b)+' cm'];},
+  ()=>{const a=R(2,9),b=R(1,19)*P([5,50]);return [a+' kg '+b+' g = ______ g',(a*1000+b)+' g'];},
+  ()=>{const a=R(1,8),b=R(1,19)*50,t=a*1000+b;return [t+' mL = ______ L ______ mL',a+' L '+b+' mL'];},
+  ()=>{const a=R(2,12),b=R(1,19)*50;return [a+' km '+b+' m = ______ m',(a*1000+b)+' m'];},
+  ()=>{const a=R(2,9),b=R(1,99),t=a*100+b;return [t+' cm = ______ m ______ cm',a+' m '+b+' cm'];}
+ ]);}
+ function sTime(){return sheet([
+  ()=>{const s=R(7,17)*60+R(1,11)*5,d=R(5,35)*5;return ['A film starts at '+clockTime(s)+' and ends at '+clockTime(s+d)+' (same day). How long is the film?',span(d)];},
+  ()=>{const s=R(7,17)*60+R(1,11)*5,d=R(5,35)*5;return [P(NAMES)+' gets on a train at '+clockTime(s)+' for a ride that takes '+span(d)+'. What time does the ride end?',clockTime(s+d)];},
+  ()=>{const e=R(10,19)*60+R(0,11)*5,d=R(5,35)*5;return ['A class lasted '+span(d)+' and ended at '+clockTime(e)+' — what time did it start?',clockTime(e-d)];},
+  ()=>{const h=R(2,5),m=R(1,11)*5;return [h+' hours '+m+' minutes = ______ minutes',(h*60+m)+' minutes'];}
+ ]);}
+ function sData(){
+  const th=P([['Books read',['Asha','Ben','Charu','Dev'],'books'],['Fruit sold',['Mango','Apple','Banana','Guava'],'fruits'],['Trees planted',['Class A','Class B','Class C','Class D'],'trees']]);
+  const k=P([2,3,4,5,10]),c=pick(range(2,9),4),v=c.map(x=>x*k),names=th[1];
+  const table='<table style="border-collapse:collapse;margin:4px 0">'+names.map((n,i)=>'<tr><td style="border:1px solid #999;padding:2px 8px">'+n+'</td><td style="border:1px solid #999;padding:2px 8px">'+'★'.repeat(c[i])+'</td></tr>').join('')+'</table>';
+  const[i,j]=pick([0,1,2,3],2).sort((a,b)=>v[b]-v[a]);
+  const most=R(0,1),target=(most?Math.max:Math.min)(...v);
+  const[p,q]=pick([0,1,2,3],2);
+  return fixed([
+   ['<b>'+th[0]+'</b> (each ★ = '+k+' '+th[2]+')'+table+'Who or what has the '+(most?'most':'fewest')+' '+th[2]+', and how many?',names[v.indexOf(target)]+', '+target],
+   ['Use the graph above. How many more '+th[2]+' does '+names[i]+' have than '+names[j]+'?',String(v[i]-v[j])],
+   P([
+    ['Use the graph above. How many '+th[2]+' do '+names[p]+' and '+names[q]+' have altogether?',String(v[p]+v[q])],
+    ['Use the graph above. How many '+th[2]+' are there in total?',String(v.reduce((a,b)=>a+b,0))]
+   ])
+  ]);
+ }
+
+ /* ---------- MIRAYAH ---------- */
+ const THINGS=['a pencil','an eraser','a balloon','a toffee box','a sticker sheet','a toy car','a ball','a kite','a notebook'];
+ function mMoney(){return sheet([
+  ()=>{const[x,y]=pick(THINGS,2),a=R(5,45),b=R(5,45);return [P(NAMES)+' buys '+x+' for ₹'+a+' and '+y+' for ₹'+b+'. How much money is that altogether?','₹'+(a+b)];},
+  ()=>{const m=P([20,50,100]),c=R(6,m-3);return [P(NAMES)+' has ₹'+m+' and buys '+P(THINGS)+' for ₹'+c+'. How much money is left?','₹'+(m-c)];},
+  ()=>{const t=R(1,5),f=R(1,3),o=R(1,4),w=(n,s)=>n+' '+s+(n>1?'s':'');
+   return ['Count the money:  '+w(t,'₹10 note')+', '+w(f,'₹5 coin')+' and '+w(o,'₹1 coin')+' = ₹______','₹'+(t*10+f*5+o)];},
+  ()=>{const[u,v]=pick([1,2,5,10],2).sort((a,b)=>b-a),n=u/v===Math.floor(u/v)?u/v:0;
+   if(n>1)return ['How many ₹'+v+' coins make ₹'+u+'?',String(n)];
+   const k=R(3,9),c=P([2,5,10]);return ['How much money is '+k+' coins of ₹'+c+'?','₹'+k*c];}
+ ]);}
+ function mMeasure(){return fixed([
+  P([
+   ()=>{const[a,b]=pick(range(5,30),2),[x,y]=pick(['red','blue','green','yellow'],2);
+    return ['The '+x+' ribbon is '+a+' cm long. The '+y+' ribbon is '+b+' cm long. Which ribbon is longer, and by how much?','the '+(a>b?x:y)+' ribbon, by '+Math.abs(a-b)+' cm'];},
+   ()=>{const a=R(6,15),b=R(3,12);return ['A stick is '+a+' cm long. Another stick is '+b+' cm long. Put them end to end. How long are they together?',(a+b)+' cm'];}
+  ])(),
+  P([
+   ()=>{const w=pick(range(2,20),3),it=pick(['red box','blue box','green box','yellow box','white box'],3),h=R(0,1),t=(h?Math.max:Math.min)(...w);
+    return ['A '+it[0]+' is '+w[0]+' kg, a '+it[1]+' is '+w[1]+' kg and a '+it[2]+' is '+w[2]+' kg. Which is the '+(h?'heaviest':'lightest')+'?','the '+it[w.indexOf(t)]];},
+   ()=>{const[a,b]=pick(range(3,20),2).sort((x,y)=>y-x);return ['A big bag weighs '+a+' kg. A small bag weighs '+b+' kg. How much heavier is the big bag?',(a-b)+' kg'];}
+  ])(),
+  P([
+   ()=>{const t=R(8,18),f=R(2,t-2);return ['A bucket holds '+t+' mugs of water. '+P(NAMES)+' has poured in '+f+' mugs. How many more mugs will fill it?',(t-f)+' mugs'];},
+   ()=>{const j=R(2,5),g=R(2,5);return ['1 jug fills '+g+' glasses. How many glasses can '+j+' jugs fill?',(j*g)+' glasses'];},
+   ()=>{const[q,u]=P([['the milk in a bottle','litres'],['the water in a bucket','litres'],['the weight of a bag of rice','kg'],['the weight of a watermelon','kg'],['the length of a pencil','cm'],['the length of your foot','cm']]);
+    return ['What do we use to measure '+q+': cm, kg or litres?',u];}
+  ])()
+ ]);}
+ const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+ function mCalendar(){return sheet([
+  ()=>{const d=R(0,6),k=R(2,5);return ['Today is '+DAYS[d]+'. What day will it be after '+k+' days?',DAYS[(d+k)%7]];},
+  ()=>{const d=R(0,6);return ['Today is '+DAYS[d]+'. What day was it yesterday?',DAYS[(d+6)%7]];},
+  ()=>{const m=R(0,11),a=R(0,1);return ['Which month comes just '+(a?'after':'before')+' '+MONTHS[m]+'?',MONTHS[(m+(a?1:11))%12]];},
+  ()=>{const m=P([0,2,3,4,5,6,7,8,9,10,11]);return ['How many days are there in '+MONTHS[m]+'?',String([31,28,31,30,31,30,31,31,30,31,30,31][m])];},
+  ()=>{const d=R(1,20),k=R(2,3),m=P(MONTHS);return [P(NAMES)+'’s party is '+k+' weeks after '+d+' '+m+'. What is the date of the party?',(d+7*k>28?null:(d+7*k)+' '+m)];}
+ ].map(f=>()=>{let q=f();while(q[1]===null)q=f();return q;}));}
+ function mOddEven(){return sheet([
+  ()=>{const w=P(['even','odd']),k=R(2,3),good=range(2,50).filter(x=>(x%2===0)===(w==='even')),bad=range(2,50).filter(x=>(x%2===0)!==(w==='even'));
+   const g=pick(good,k),l=shuf([...g,...pick(bad,5-k)]);return ['Circle the '+w+' numbers:  '+l.join('   '),l.filter(x=>g.includes(x)).join(', ')];},
+  ()=>{const n=R(5,19),nm=P(NAMES);return [nm+' has '+n+' socks and puts them in pairs. '+'●'.repeat(n)+'  Is '+n+' odd or even?',n%2?'odd (1 sock is left over)':'even (no sock is left over)'];},
+  ()=>{const n=R(10,60),w=P(['even','odd']);let x=n+1;while((x%2===0)!==(w==='even'))x++;return ['What is the next '+w+' number after '+n+'?',String(x)];}
+ ]);}
+ function mHalves(){return sheet([
+  ()=>{const k=R(1,3),circle=R(0,1),cells=pick([0,1,2,3],k);let b='';
+   for(let i=0;i<4;i++){const f=cells.includes(i)?'#f4a3b8':'#fff';
+    if(circle){const d=[['50,5','95,50'],['95,50','50,95'],['50,95','5,50'],['5,50','50,5']][i];b+='<path d="M50,50 L'+d[0]+' A45,45 0 0 1 '+d[1]+' Z" fill="'+f+'" stroke="#333"/>';}
+    else b+='<rect x="'+(5+(i%2)*45)+'" y="'+(5+Math.floor(i/2)*45)+'" width="45" height="45" fill="'+f+'" stroke="#333"/>';}
+   return ['This shape has 4 equal parts. How many quarters are coloured? '+svg(100,100,b),k+(k===1?' quarter':k===2?' quarters (that is one half)':' quarters')];},
+  ()=>{const h=R(3,10),nm=P(NAMES);return [nm+' has '+2*h+' grapes and eats half of them. How many grapes does '+nm+' eat?',String(h)];},
+  ()=>{const q=R(2,6);return ['What is one quarter of '+4*q+' marbles?',String(q)];},
+  ()=>{const f=P([['halves',2],['quarters',4]]);return ['How many '+f[0]+' make one whole roti?',String(f[1])];}
+ ]);}
+ function mSharing(){const t=()=>({k:R(2,5),q:R(2,6)});
+  return sheet([
+  ()=>{const{k,q}=t(),w=P(['laddoos','crayons','shells','stickers']);return ['Share '+k*q+' '+w+' equally among '+k+' friends. How many does each friend get?',String(q)];},
+  ()=>{const{k,q}=t();return [P(NAMES)+' puts '+k*q+' flowers into bunches of '+k+'. How many bunches are there?',q+' bunches'];},
+  ()=>{const{k,q}=t();return ['Draw rings to make '+k+' equal groups:  '+'● '.repeat(k*q)+' How many dots are in each group?',String(q)];}
+ ]);}
+ function mShapes(){return fixed([
+  (()=>{const[n,name]=P([[3,'triangle'],[5,'pentagon'],[6,'hexagon'],[4,'square'],[4,'rectangle']]);
+   let pts;
+   if(name==='square')pts='20,20 80,20 80,80 20,80';
+   else if(name==='rectangle')pts='5,30 95,30 95,70 5,70';
+   else pts=range(0,n-1).map(i=>{const a=-Math.PI/2+2*Math.PI*i/n;return (50+44*Math.cos(a)).toFixed(1)+','+(50+44*Math.sin(a)).toFixed(1);}).join(' ');
+   return ['Name this shape and count its sides. '+svg(100,100,'<polygon points="'+pts+'" fill="#cde8ff" stroke="#333" stroke-width="2"/>'),name+', '+n+' sides'];})(),
+  (()=>{const[o,s]=P([['a ball','sphere'],['a dice','cube'],['a round tin can','cylinder'],['a party hat with a point','cone'],['a brick','cuboid'],['an orange','sphere'],['a drum with two flat round ends','cylinder']]);
+   return ['What solid shape is '+o+' most like: sphere, cube, cuboid, cylinder or cone?',s];})(),
+  P([
+   ['How many flat faces does a cube have?','6'],
+   ['How many corners does a cube have?','8'],
+   ['How many edges does a cube have?','12'],
+   ['How many flat faces does a cylinder have?','2'],
+   ['How many corners does a triangle have?','3'],
+   ['What shape is each face of a cube?','square']
+  ])
+ ]);}
+ function mCompare(){return sheet([
+  ()=>{const a=R(1,9),b=P(range(1,9).filter(x=>x!==a)),x=a*10+b,y=b*10+a;return ['Write &gt; or &lt; in the circle:  '+x+'  ○  '+y,sign(x,y)];},
+  ()=>{const[x,y]=pick(range(100,199),2);return ['Write &gt; or &lt; in the circle:  '+x+'  ○  '+y,sign(x,y)];},
+  ()=>{const l=pick(range(11,99),4),big=R(0,1);return ['Circle the '+(big?'biggest':'smallest')+' number:  '+l.join('   '),String((big?Math.max:Math.min)(...l))];},
+  ()=>{const l=pick(range(11,99),3);return ['Write from smallest to biggest:  '+l.join(',  '),l.slice().sort((a,b)=>a-b).join(', ')];}
+ ]);}
+
+ const t=(id,h,src,gen)=>({id,h,src,gen});
+ return {
+  sarah:[
+   t('s-factors','Factors and multiples','CCSS 4.OA.B.4 (factor pairs and multiples); common factor/multiple items are a one-step stretch',sFactors),
+   t('s-fractions','Fractions: equal, compare, add and subtract','CCSS 3.NF.A.3, 4.NF.A.1, 4.NF.B.3',sFractions),
+   t('s-division','Division with remainders','CCSS 4.NBT.B.6, 4.OA.A.3 (interpreting remainders)',sDivision),
+   t('s-decimals','Decimal place value','CCSS 4.NF.C.6, 4.NF.C.7',sDecimals),
+   t('s-angles','Angles: acute, right, obtuse','CCSS 4.G.A.1',sAngles),
+   t('s-area','Area and perimeter','CCSS 4.MD.A.3',sAreaPerimeter),
+   t('s-convert','Changing units of measure','CCSS 4.MD.A.1',sConversion),
+   t('s-time','Time intervals','CCSS 4.MD.A.2',sTime),
+   t('s-data','Reading a picture graph','CCSS 3.MD.B.3',sData)
+  ],
+  mirayah:[
+   t('m-money','Money (₹)','NCERT Class 2 Joyful Mathematics ch.10 Fun at the Fair',mMoney),
+   t('m-measure','Length, weight and capacity','England National Curriculum Year 2 Measurement; NCERT Class 2 ch.7 (length, weight)',mMeasure),
+   t('m-calendar','Days, months and calendar','England National Curriculum Year 1 Measurement (dates); NCERT Class 2 ch.9',mCalendar),
+   t('m-oddeven','Odd and even','CCSS 2.OA.C.3; England Year 2 Multiplication and division',mOddEven),
+   t('m-halves','Halves and quarters','CCSS 1.G.A.3; England Year 1 Fractions',mHalves),
+   t('m-sharing','Equal sharing and grouping','NCERT Class 2 Joyful Mathematics ch.8 Grouping and Sharing',mSharing),
+   t('m-shapes','Flat and solid shapes','CCSS 2.G.A.1; England Year 2 Properties of shapes; NCERT Class 2 ch.2',mShapes),
+   t('m-compare','Comparing numbers','CCSS 2.NBT.A.4; England Year 2 Number and place value',mCompare)
+  ]
+ };
+})();
+
+/* English topic packs. Standards: England National Curriculum, English programmes of study (POS),
+   Appendix 1 (Spelling) and Appendix 2 (Vocabulary, grammar and punctuation), on gov.uk.
+   Uses app global shuf. All poems and passages are original. */
+const TOPICS_ENGLISH=(function(){
+const POS='England National Curriculum, English programmes of study: ';
+const A1='England National Curriculum, English Appendix 1 (Spelling): ';
+const A2='England National Curriculum, English Appendix 2 (Vocabulary, grammar and punctuation): ';
+
+/* make(): draws n bank entries without repeats; row(entry) returns [question, answer] */
+function make(bank,n,row){return function(){
+ const rows=shuf(bank).slice(0,n).map(row);
+ return {items:rows.map((r,i)=>(i+1)+')  '+r[0]),ans:rows.map((r,i)=>(i+1)+')  '+r[1]),write:1};};}
+function topic(id,h,src,bank,n,row){return {id:id,h:h,src:src,gen:make(bank,n,row)};}
+const opts=a=>shuf(a).join('  /  ');
+/* [question, right, wrong, wrong?] */
+const choose=e=>[e[0]+'   ( '+opts(e.slice(1))+' )',e[1]];
+/* lettered sentences, one per line: [right, wrong, wrong?] */
+const pickLine=lead=>e=>{const o=shuf(e),L='ABC';
+ return [lead+o.map((s,i)=>'<br>'+L[i]+'.  '+s).join(''),L[o.indexOf(e[0])]+'.  '+e[0]];};
+const spell=w=>['Circle the correct spelling:   '+opts(w),w[0]];
+const openRow=note=>t=>[t,'Open — accept '+note];
+/* [poem lines, question, right, wrong, wrong] */
+const poem=e=>['<i>'+e[0].join('<br>')+'</i><br>'+e[1]+'   ( '+opts(e.slice(2))+' )',e[2]];
+/* [text, question, right, wrong, wrong] */
+const read=e=>[e[0]+'<br><b>'+e[1]+'</b>   ( '+opts(e.slice(2))+' )',e[2]];
+
+/* ================= SARAH (about Year 4) ================= */
+const S_SPELL=[['separate','seperate','separat'],['believe','beleive','belive'],['February','Febuary','Februry'],['library','libary','librery'],['different','diffrent','diferent'],['important','importent','impotant'],['surprise','suprise','supprise'],['knowledge','knowlege','nowledge'],['necessary','neccessary','necesary'],['island','iland','islend'],['strength','strenth','strengh'],['beginning','begining','beggining'],['disappear','dissapear','disapear'],['address','adress','addres'],['bicycle','bycicle','bicicle'],['calendar','calandar','calendir'],['grammar','grammer','gramar'],['occasion','ocassion','occassion'],['probably','probaly','propably'],['straight','straigt','strieght']];
+
+const S_PUNCT=[
+ ['We packed apples, bananas and grapes.','We packed, apples bananas and grapes.','We packed apples bananas, and, grapes.'],
+ ['Where did you keep my blue bag?','Where did you keep my blue bag.','where did you keep my blue bag?'],
+ ['On Monday, Meera flew to Delhi.','On monday, Meera flew to Delhi.','On Monday, meera flew to delhi.'],
+ ['Kabir and I went to the park.','Kabir and i went to the park.','kabir and I went to the park.'],
+ ['What a huge elephant that is!','What a huge elephant that is?','what a huge elephant that is!'],
+ ['My uncle speaks Hindi, Tamil and English.','My uncle speaks hindi, tamil and english.','My uncle speaks, Hindi Tamil and English.'],
+ ['In April, we visited Jaipur.','In april, we visited Jaipur.','In April we visited, jaipur.'],
+ ['Can you help me lift this box?','Can you help me lift this box.','Can you help, me lift this box'],
+ ['She bought a pencil, a ruler and a rubber.','She bought a pencil a ruler and a rubber.','She bought, a pencil, a ruler and a rubber'],
+ ['The Ganga is a long river in India.','The ganga is a long river in india.','the Ganga is a long river in India'],
+ ['Zoya was tired, so she went to bed early.','Zoya was, tired so she went to bed early.','zoya was tired, so she went to bed early.'],
+ ['Why is the sky blue?','Why is the sky blue.','Why is the sky, blue']];
+
+const S_APOS=[
+ ['The ____ bone was under the bed. (one dog)','dog’s','dogs’','dogs'],
+ ['The two ____ bags were by the door. (more than one girl)','girls’','girl’s','girls'],
+ ['The ____ toys were all over the floor.','children’s','childrens’','childrens'],
+ ['The cat licked ____ paw.','its','it’s','its’'],
+ ['I think ____ going to rain.','it’s','its','its’'],
+ ['We ____ find the key anywhere.','couldn’t','could’nt','couldnt’'],
+ ['____ coming to my party on Sunday.','They’re','Their','There'],
+ ['Is this ____ lunch box? (it belongs to you)','your','you’re','yo’ur'],
+ ['All five ____ nests were in one tree. (five birds)','birds’','bird’s','birds'],
+ ['My ____ spectacles are on the table. (one grandmother)','grandmother’s','grandmothers’','grandmothers'],
+ ['She ____ like bitter gourd.','doesn’t','does’nt','doesnt’'],
+ ['I have three ____ in my box.','pencils','pencil’s','pencils’'],
+ ['The ____ shoes were muddy. (more than one man)','men’s','mens’','mens']];
+
+const S_SPEECH=[
+ ['“Where is my hat?” asked Ravi.','“Where is my hat”? asked Ravi.','“Where is my hat? asked Ravi.”'],
+ ['Mum said, “Dinner is ready.”','Mum said, Dinner is “ready.”','“Mum said, Dinner is ready.”'],
+ ['“Watch out!” shouted Noor.','“Watch out”! shouted Noor.','Watch out! “shouted Noor.”'],
+ ['The coach said, “Run to the gate.”','The coach said “run to the gate.','The coach said, Run to the gate.'],
+ ['“Can we play now?” asked Diya.','“Can we play now,” asked Diya?','Can we play now? asked “Diya.”'],
+ ['Dad asked, “Have you washed your hands?”','Dad asked, “Have you washed your hands”?','Dad asked, Have you washed your hands?'],
+ ['“I can see a peacock!” cried Maya.','“I can see a peacock! cried Maya.','I can see a peacock! “cried Maya.”'],
+ ['Nani smiled and said, “Come and sit with me.”','Nani smiled and said, “come and sit with me.','“Nani smiled and said,” Come and sit with me.'],
+ ['“What time is the train?” asked Aarav.','“What time is the train”? Asked Aarav.','“What time is the train? asked Aarav.'],
+ ['The guard shouted, “Stop the bus!”','The guard shouted, “Stop the bus”!','The guard shouted, Stop the “bus!”'],
+ ['“Please close the window,” said the teacher.','“Please close the window, said the teacher.”','Please close the window, “said the teacher.”']];
+
+/* [sentence start, right prefix, wrong, wrong] */
+const S_PREFIX=[
+ ['Not possible:  ____possible','im','un','dis'],['Not legal:  ____legal','il','im','un'],
+ ['Not regular:  ____regular','ir','im','dis'],['The opposite of agree:  ____agree','dis','im','il'],
+ ['Not visible:  ____visible','in','un','dis'],['To behave badly:  ____behave','mis','im','in'],
+ ['A ship that travels under the sea:  ____marine','sub','anti','inter'],['To heat food again:  ____heat','re','mis','il'],
+ ['Between nations:  ____national','inter','sub','anti'],['The story of your own life, written by you:  ____biography','auto','anti','sub'],
+ ['Moving in the direction opposite to a clock’s hands:  ____clockwise','anti','super','auto'],['A very big market that sells many things:  ____market','super','sub','mis'],
+ ['Not patient:  ____patient','im','un','dis'],['Not kind:  ____kind','un','im','il']];
+
+const S_SUFFIX=[['happy + ness','happiness','happyness','happines'],['enjoy + ment','enjoyment','enjoiment','enjoymant'],['beauty + ful','beautiful','beautyful','beautifull'],['forget + ing','forgetting','forgeting','forgetteing'],['begin + er','beginner','beginer','beginnor'],['hope + ful','hopeful','hopful','hopefull'],['happy + ly','happily','happyly','happely'],['gentle + ly','gently','gentley','gentlely'],['danger + ous','dangerous','dangerrous','dangerus'],['fame + ous','famous','fameous','famus'],['courage + ous','courageous','couragous','couragus'],['inform + ation','information','informasion','infermation'],['care + less','careless','cairless','carelless'],['decide + sion','decision','decidsion','desision']];
+
+/* [root clue + question, right, wrong, wrong] */
+const S_ROOT=[
+ ['<b>port</b> means carry. Which word means “easy to carry”?','portable','portrait','portion'],
+ ['<b>tele</b> means far. Which tool helps you see far-away stars?','telescope','microscope','thermometer'],
+ ['<b>micro</b> means very small. Which tool helps you see tiny living things?','microscope','telescope','microphone'],
+ ['<b>aqua</b> means water. Which is a tank where fish live?','aquarium','library','museum'],
+ ['<b>bi</b> means two. Which has two wheels?','bicycle','tricycle','unicycle'],
+ ['<b>tri</b> means three. Which shape has three sides?','triangle','rectangle','pentagon'],
+ ['<b>aud</b> means hear. Which word names people who listen to a show?','audience','author','autumn'],
+ ['<b>spect</b> means look. Which word names a person who watches a match?','spectator','speaker','sprinter'],
+ ['<b>graph</b> means write. Which word means a person’s own signature, given to a fan?','autograph','automobile','paragliding'],
+ ['<b>ped</b> means foot. Which part of a bicycle do your feet push?','pedal','handle','bell'],
+ ['Which word belongs to the same word family as <b>sign</b>?','signature','single','singer'],
+ ['Which word belongs to the same word family as <b>solve</b>?','solution','soldier','solid']];
+
+/* [sentence, answer] */
+const S_FIG=[['The moon was a silver coin in the sky.','metaphor'],['Ravi ran like the wind.','simile'],['The classroom was a zoo this morning.','metaphor'],['Her hands were as cold as ice.','simile'],['The baby slept like a log.','simile'],['My grandfather is a walking dictionary.','metaphor'],['The road was a black ribbon across the hills.','metaphor'],['The kite danced like a happy fish.','simile'],['The pillow was as soft as a cloud.','simile'],['The stars were tiny lamps hung in the night.','metaphor'],['He was as busy as a bee.','simile'],['The lake was a mirror.','metaphor']];
+
+const S_IDIOM=[
+ ['It is raining cats and dogs.','it is raining very heavily','pets are falling from the sky','it is a good day for a walk'],
+ ['That sum was a piece of cake.','it was very easy','it was about food','it was very long'],
+ ['Zoya let the cat out of the bag.','she told a secret','she freed her pet','she packed her bag'],
+ ['I am all ears.','I am listening carefully','my ears hurt','I cannot hear you'],
+ ['Kabir is feeling under the weather.','he feels a bit ill','he is standing in the rain','he likes cloudy days'],
+ ['This happens once in a blue moon.','it happens very rarely','it happens every night','it happens only in winter'],
+ ['Please hold your horses.','wait and be patient','look after the animals','run as fast as you can'],
+ ['You hit the nail on the head.','you said exactly the right thing','you hurt yourself','you broke something'],
+ ['Do not cry over spilt milk.','do not stay upset about what cannot be changed','do not waste your breakfast','do not cry in the kitchen'],
+ ['The new bicycle cost an arm and a leg.','it was very expensive','it was dangerous to ride','it was broken'],
+ ['Break a leg!','good luck','please be careless','sit down and rest'],
+ ['Maya has butterflies in her stomach.','she feels nervous','she has eaten insects','she feels sleepy']];
+
+/* [sentence with underlined adverbial at end, rewritten] */
+const S_FRONT=[['The children played cricket <u>after school</u>.','After school, the children played cricket.'],['The owl hooted <u>in the middle of the night</u>.','In the middle of the night, the owl hooted.'],['We ate mangoes <u>during the summer holidays</u>.','During the summer holidays, we ate mangoes.'],['The cat crept <u>without making a sound</u>.','Without making a sound, the cat crept.'],['A rainbow appeared <u>after the storm</u>.','After the storm, a rainbow appeared.'],['Meera tied her laces <u>before the race</u>.','Before the race, Meera tied her laces.'],['The monkeys chattered <u>at the top of the tree</u>.','At the top of the tree, the monkeys chattered.'],['The baby opened the box <u>with great care</u>.','With great care, the baby opened the box.'],['The shops close early <u>on Sundays</u>.','On Sundays, the shops close early.'],['The train rushed past <u>a few minutes later</u>.','A few minutes later, the train rushed past.'],['The old clock ticked <u>all through the night</u>.','All through the night, the old clock ticked.'],['The kites filled the sky <u>by noon</u>.','By noon, the kites filled the sky.']];
+
+/* [paragraph, question, right, wrong, wrong] */
+const Q='Best summary?';
+const S_SUM=[
+ ['Asha filled a pot with soil. She pushed in a seed, watered it and set it by the window. A week later a green shoot appeared.',Q,'Asha planted a seed and it began to grow.','Asha bought a new window.','Asha spilt soil on the floor.'],
+ ['Dark clouds rolled in during the match. Soon rain poured down. The players ran indoors and the game was stopped.',Q,'Rain stopped the match.','The players won a cup.','The clouds were dark.'],
+ ['Kabir could not find his library book. He looked under the bed and in his bag. At last he found it behind the sofa.',Q,'Kabir searched for his lost book and found it.','Kabir borrowed a new sofa.','Kabir looked under the bed.'],
+ ['Bees fly from flower to flower to collect nectar. Pollen sticks to their bodies and moves between flowers. This helps plants make seeds.',Q,'Bees help plants make seeds while collecting nectar.','Bees have small bodies.','Flowers come in many colours.'],
+ ['Diya wanted to ride a bicycle. She wobbled and fell many times. She kept practising, and after two weeks she could ride alone.',Q,'Diya learned to ride by practising.','Diya fell off her bicycle once and gave up.','Diya bought a bicycle in two weeks.'],
+ ['The power went off in the evening. The family lit candles, played word games and told stories until the lights came back.',Q,'The family had fun together during a power cut.','The family bought some candles.','The lights were very bright.'],
+ ['Camels can go for days without drinking. Their wide feet do not sink easily into sand. Long eyelashes keep sand out of their eyes.',Q,'Camels are well suited to life in the desert.','Camels have long eyelashes.','Deserts are full of water.'],
+ ['Noor saw litter all over the park. She asked her friends to help. Together they filled five bags and the park looked clean again.',Q,'Noor and her friends cleaned up the park.','Noor lost five bags in the park.','Noor played games with her friends.'],
+ ['Grandpa measured flour and Maya added water. They kneaded the dough, rolled it flat and cooked hot rotis for dinner.',Q,'Maya and Grandpa made rotis together.','Maya spilt water on Grandpa.','Grandpa bought flour at the shop.'],
+ ['A puppy was stuck in a dry drain. A boy called his father, who gently lifted it out. The puppy wagged its tail.',Q,'A boy got help and the puppy was rescued.','A puppy wagged its tail at a drain.','A father bought his son a puppy.'],
+ ['Long ago, letters travelled on foot or on horseback and took many days. Today an email can arrive in seconds.',Q,'Messages travel much faster now than long ago.','Horses can run for many days.','Nobody wrote letters long ago.']];
+
+const S_POEM=[
+ [['The kite goes up on a thread of light,','It tugs at my hand with all its might.'],'Which word rhymes with “light”?','might','hand','thread'],
+ [['The rain taps softly on the pane,','Like little fingers, once again.'],'The rain is compared to…','little fingers','a window','a drum'],
+ [['Old banyan tree with arms so wide,','You let the tired travellers hide.'],'What has “arms so wide”?','the banyan tree','a traveller','the road'],
+ [['The sun slipped down behind the hill,','The birds came home, the world grew still.'],'What time of day is it?','evening','morning','midday'],
+ [['My shadow follows where I go,','It stretches long, it shrinks down low.'],'What follows the speaker?','a shadow','a puppy','a friend'],
+ [['The wind is a thief in the washing line,','He ran off today with a sock of mine.'],'What does the poet call the wind?','a thief','a sock','a line'],
+ [['Drip goes the tap, and drip once more,','A shiny puddle on the floor.'],'“Drip” is a word that sounds like…','water falling','a door closing','a bird singing'],
+ [['The moon, a lamp that needs no wire,','Glows cool above the cooking fire.'],'What is the moon called?','a lamp','a fire','a wire'],
+ [['Peacock opens his fan of blue,','He struts as if the garden knew.'],'What is the peacock’s “fan”?','his tail feathers','a ceiling fan','a leaf'],
+ [['Seven small ants in a marching row,','Carry one crumb wherever they go.'],'How many ants are there?','seven','one','six'],
+ [['The river hums a sleepy tune,','And rocks the boat beneath the moon.'],'Which word rhymes with “tune”?','moon','boat','river']];
+
+const S_STORY=[
+ 'Story: You open an old trunk and find a map. Where does it lead?','Story: A parrot starts repeating a secret. What happens next?','Story: The school bus takes a road nobody has seen before.','Story: One morning your shadow is missing.','Story: A kite pulls you up above the roofs.','Story: Begin with: “The lights went out just as the clock struck nine.”','Story: You and a friend find a tiny door at the foot of a banyan tree.','Story: A monkey runs off with something very important.','Story: The monsoon brings a paper boat with a message inside.','Story: You wake up able to talk to one animal.','Story: A robot joins your class for a day.'].map(s=>s+' Write a beginning, middle and end in your notebook.');
+const S_LETTER=[
+ 'Letter to a grandparent about the best part of your week.','Letter to your head teacher asking for a new library corner, with two reasons.','Letter to a friend who has moved away.','Thank-you letter for a birthday present.','Letter inviting a relative to your school show, with day, time and place.','Letter to a neighbour asking them to help save water, with two reasons.','Letter to your favourite story character with two questions.','Letter to your parents persuading them to let you grow a plant.','Letter to a cousin explaining how to play your favourite game.','Letter to your future self at age twelve.','Letter to say sorry for breaking something and how you will put it right.'].map(s=>s+' Use a greeting, paragraphs and a sign-off (in your notebook).');
+const S_INFO=[
+ 'Explain how to make lemon water.','Tell readers about an animal you like (home, food and one amazing fact).','Explain to a new friend what happens at Diwali.','Explain how a seed grows into a plant.','Explain how to keep your teeth healthy.','Describe your town or neighbourhood to a visitor.','Explain what happens in the monsoon season.','Explain how to look after a pet.','Explain a sport you enjoy and its main rules.','Explain the water cycle.','Explain how to stay safe when crossing a road.'].map(s=>'Information writing: '+s+' Use a title and two sub-headings (in your notebook).');
+
+/* ================= MIRAYAH (about Year 2) ================= */
+const M_SPELL=[['because','becos','becaus'],['friend','frend','freind'],['school','skool','scool'],['people','peple','peopel'],['water','warter','watter'],['beautiful','butiful','beutiful'],['every','evry','evrey'],['could','coud','culd'],['again','agian','ugen'],['house','howse','hous'],['door','doar','dooer'],['child','chiald','cild'],['after','aftar','afta'],['many','meny','manny'],['sugar','suger','shugar']];
+
+const M_PUNCT=[
+ ['The dog is big.','the dog is big.','The dog is big'],['Where is my shoe?','Where is my shoe.','where is my shoe?'],
+ ['My name is Anu.','My name is anu.','my name is Anu.'],['Can you hop?','Can you hop.','can you hop?'],
+ ['I like milk.','i like milk.','I like milk'],['We saw a cat, a hen and a cow.','We saw a cat a hen and a cow.','we saw a cat, a hen and a cow.'],
+ ['Ravi and I play.','Ravi and i play.','ravi and I play.'],['What a big mango!','what a big mango!','What a big mango'],
+ ['On Sunday we swim.','On sunday we swim.','on Sunday we swim.'],['She lives in Pune.','She lives in pune.','she lives in Pune.'],
+ ['Do you like rain?','Do you like rain.','do you like rain?']];
+
+const M_POEM=[
+ [['A little frog sat on a log,','He sang a song to wake the fog.'],'Where did the frog sit?','on a log','on a leaf','in a pot'],
+ [['My red balloon went up so high,','It waved to me from in the sky.'],'Which word rhymes with “high”?','sky','red','up'],
+ [['Pitter, patter, rain is here,','Puddles, puddles, far and near!'],'What is falling?','rain','leaves','snow'],
+ [['The kitten naps upon my hat,','Oh, what a sleepy, furry cat!'],'Where does the kitten nap?','on a hat','on a bed','in a box'],
+ [['One yellow duck, one muddy shoe,','He quacked at me, I laughed at him too.'],'What was muddy?','a shoe','a hat','a cup'],
+ [['The moon peeps in to say goodnight,','She tucks me up in silver light.'],'Which word rhymes with “goodnight”?','light','moon','silver'],
+ [['Buzz, buzz, goes the busy bee,','Round and round the mango tree.'],'Who goes “buzz”?','the bee','the tree','the mango'],
+ [['I plant a seed, I give it rain,','I peep, I wait, I peep again.'],'What did the child plant?','a seed','a stone','a coin'],
+ [['My drum goes boom, my bell goes ting,','I march about and loudly sing.'],'What goes “ting”?','the bell','the drum','the child'],
+ [['A snail so slow, a snail so small,','He takes all day to climb the wall.'],'What does the snail climb?','the wall','a tree','a hill'],
+ [['Up goes the swing, I touch a cloud,','Down comes the swing, I laugh out loud.'],'Which word rhymes with “cloud”?','loud','swing','down']];
+
+/* [word with gap + clue, right team, wrong, wrong] */
+const M_VOWEL=[
+ ['r __ __ n  (water from clouds)','ai','oy','ie'],['b __ __ t  (it floats on water)','oa','ee','ou'],
+ ['tr __ __  (it has leaves and a trunk)','ee','oa','ai'],['m __ __ n  (it shines at night)','oo','ai','oa'],
+ ['l __ __ f  (it grows on a plant)','ea','oi','ie'],['c __ __ n  (money made of metal)','oi','ai','ee'],
+ ['t __ __  (a thing to play with)','oy','ay','ai'],['h __ __ se  (you live in it)','ou','ee','ai'],
+ ['s __ __ p  (you wash with it)','oa','ee','oi'],['sn __ __ l  (it carries a shell)','ai','oo','ee'],
+ ['f __ __ t  (you have two and you stand on them)','ee','oa','ai'],['pl __ __  (to have fun with games)','ay','ee','oa']];
+
+/* [clue + first part, right ending, wrong, wrong] */
+const M_SYL=[
+ ['A pet with long ears:  rab + ____','bit','den','ket'],['You can look out of it:  win + ____','dow','den','ket'],
+ ['You carry shopping in it:  bas + ____','ket','dow','bit'],['Plants grow here:  gar + ____','den','ket','dow'],
+ ['A baby cat:  kit + ____','ten','den','ger'],['A big striped cat:  ti + ____','ger','ten','bit'],
+ ['You write with it:  pen + ____','cil','ket','den'],['A farm bird that lays eggs:  chick + ____','en','op','ud'],
+ ['It helps your head rest in bed:  pil + ____','low','ket','den'],['A baby dog:  pup + ____','py','ten','low'],
+ ['You put it on your shirt to close it:  but + ____','ton','ger','py'],['The end of the day, when the sun goes down:  sun + ____','set','ten','low']];
+
+/* [phrase, right, wrong, wrong] */
+const M_PLURAL=[['one box, two ____','boxes','boxs','boxies'],['one cat, three ____','cats','cates','caties'],['one bus, two ____','buses','busys','busies'],['one dish, four ____','dishes','dishs','dishies'],['one baby, two ____','babies','babys','babyes'],['one toy, five ____','toys','toies','toyes'],['one fox, two ____','foxes','foxs','foxies'],['one child, many ____','children','childs','childes'],['one man, two ____','men','mans','mens'],['one foot, two ____','feet','foots','feets'],['one fly, six ____','flies','flys','flyes'],['one watch, two ____','watches','watchs','watchies'],['one mouse, three ____','mice','mousies','mices']];
+
+const M_PAST=[['Today I jump. Yesterday I ____.','jumped','jumpt','jumping'],['Today I play. Yesterday I ____.','played','plaid','playing'],['Today we hop. Yesterday we ____.','hopped','hoped','hopping'],['Today I go. Yesterday I ____.','went','goed','going'],['Today I see a bird. Yesterday I ____ a bird.','saw','seed','seeing'],['Today she runs. Yesterday she ____.','ran','runned','running'],['Today I eat. Yesterday I ____.','ate','eated','eating'],['Today he comes. Yesterday he ____.','came','comed','coming'],['Today I bake. Yesterday I ____.','baked','bakeed','baking'],['Today the baby cries. Yesterday the baby ____.','cried','cryed','crying'],['Today I make a card. Yesterday I ____ a card.','made','maked','making'],['Today we walk. Yesterday we ____.','walked','walkt','walking'],['Today I sit. Yesterday I ____.','sat','sitted','sitting']];
+
+const M_CONTR=[['do not','don’t','do’nt','dont’'],['cannot','can’t','ca’nt','cant’'],['I am','I’m','Im’','I’am'],['it is','it’s','its’','i’ts'],['did not','didn’t','did’nt','didnt’'],['we are','we’re','wer’e','were’'],['you will','you’ll','youl’l','you’l'],['is not','isn’t','is’nt','isnt’'],['I have','I’ve','Iv’e','I’ave'],['she is','she’s','shes’','sh’es'],['they are','they’re','theyr’e','they’r'],['was not','wasn’t','was’nt','wasnt’']].map(e=>['Short form of <b>'+e[0]+'</b>:'].concat(e.slice(1)));
+
+/* [sentence, word class of the underlined word] */
+const NV='noun (naming word)',VB='verb (doing word)',AJ='adjective (describing word)';
+const M_CLASS=[['The frog can <u>jump</u>.',VB],['I have a <u>red</u> kite.',AJ],['The <u>girl</u> is here.',NV],['Birds <u>sing</u> at dawn.',VB],['This is a <u>soft</u> pillow.',AJ],['My <u>shoe</u> is wet.',NV],['We <u>eat</u> rice.',VB],['An <u>enormous</u> elephant came.',AJ],['The <u>teacher</u> smiled.',NV],['Babies <u>cry</u> when hungry.',VB],['She has <u>long</u> hair.',AJ],['A <u>spoon</u> fell down.',NV]];
+
+/* [tiny non-fiction text, question, right, wrong, wrong] */
+const M_FACT=[
+ ['A frog begins life as an egg in water. A tadpole hatches. Later it grows legs.','What hatches from the egg?','a tadpole','a chick','a fish'],
+ ['Bees make honey. They live together in a hive.','Where do bees live?','in a hive','in a nest of twigs','in a pond'],
+ ['The Sun is a star. It gives us light and heat.','What is the Sun?','a star','a planet','a moon'],
+ ['A camel has a hump. The hump stores fat.','What is stored in the hump?','fat','sand','milk'],
+ ['Plants need water, light and air. Roots take in water.','Which part takes in water?','the roots','the flower','the fruit'],
+ ['The peacock is the national bird of India. The male has long, bright feathers.','Which is India’s national bird?','the peacock','the parrot','the crow'],
+ ['A spider has eight legs. Many spiders spin webs.','How many legs does a spider have?','eight','six','four'],
+ ['An insect has six legs. An ant is an insect.','How many legs does an ant have?','six','eight','two'],
+ ['Fish live in water. They breathe with gills.','What do fish breathe with?','gills','lungs and a nose','fins'],
+ ['A caterpillar eats leaves. Then it makes a case. Later a butterfly comes out.','What comes out at the end?','a butterfly','a bee','a bird'],
+ ['The elephant uses its trunk to smell, to drink and to pick things up.','What does an elephant use to pick things up?','its trunk','its ear','its tail']];
+
+const M_ALOUD=[
+ 'The green frog jumped into the cool pond.','Can you see the moon behind the tree?','My little sister has a bright yellow umbrella.','We ate sweet mangoes on a sunny afternoon.','“Wake up!” said the noisy rooster.','The rabbit nibbled a crunchy orange carrot.','Raindrops tickle my nose and toes.','Grandma tells the best bedtime stories.','Seven silly snails slid slowly along.','The monkey swung from branch to branch.','Hooray, today is our picnic day!','A tiny ant carried a big white crumb.'].map(s=>'Read aloud, then read it again with expression:  <b>'+s+'</b>');
+
+const speechRow=pickLine('Circle the sentence with correct speech punctuation.');
+const punctRow=pickLine('Circle the correct sentence.');
+
+return {
+sarah:[
+ topic('en-s-spelling','Spelling — circle the right one',A1+'word list, years 3 and 4 and years 5 and 6',S_SPELL,3,spell),
+ topic('en-s-punct','Punctuation check',A2+'years 1 to 4, capital letters, end punctuation and commas in lists',S_PUNCT,2,punctRow),
+ topic('en-s-apostrophe','Apostrophes',A2+'years 2 and 4, contraction and singular and plural possession',S_APOS,3,choose),
+ topic('en-s-speech','Direct speech',A2+'years 3 and 4, inverted commas and direct speech',S_SPEECH,2,speechRow),
+ topic('en-s-prefix','Prefixes',A1+'years 3 and 4, more prefixes',S_PREFIX,3,e=>['Circle the prefix. '+e[0]+'   ( '+opts(e.slice(1))+' )',e[1]+'-']),
+ topic('en-s-suffix','Suffixes',A1+'years 2 to 4, adding suffixes',S_SUFFIX,3,e=>['Circle the correct spelling of <b>'+e[0]+'</b>:   '+opts(e.slice(1)),e[1]]),
+ topic('en-s-roots','Roots and word families',A2+'year 3, word families based on common words',S_ROOT,3,choose),
+ topic('en-s-figurative','Simile or metaphor?',POS+'lower key stage 2 (years 3 and 4) reading, understanding figurative language',S_FIG,3,e=>[e[0]+'   ( simile  /  metaphor )',e[1]]),
+ topic('en-s-idioms','Idioms — what does it mean?','US Common Core ELA L.4.5.B, meaning of common idioms',S_IDIOM,3,e=>['<b>'+e[0]+'</b>   ( '+opts(e.slice(1))+' )',e[1]]),
+ topic('en-s-fronted','Fronted adverbials',A2+'year 4, fronted adverbials and the comma after them',S_FRONT,2,e=>['Move the underlined words to the front and add a comma: '+e[0],e[1]]),
+ topic('en-s-summary','Summarising',POS+'years 3 and 4 reading, identifying main ideas and summarising',S_SUM,2,read),
+ topic('en-s-poetry','Poetry',POS+'years 3 and 4 reading, poetry',S_POEM,2,poem),
+ topic('en-s-story','Story writing',POS+'years 3 and 4 writing composition, narratives',S_STORY,2,openRow('any clear story with a beginning, middle and end, in paragraphs. Choose one prompt if short of time.')),
+ topic('en-s-letter','Letter writing',POS+'years 3 and 4 writing composition, organising paragraphs for purpose',S_LETTER,2,openRow('a letter with greeting, clear paragraphs and sign-off. Choose one prompt if short of time.')),
+ topic('en-s-info','Information writing',POS+'years 3 and 4 writing composition, non-narrative with headings and sub-headings',S_INFO,2,openRow('a title, two sub-headings and true facts in clear sentences. Choose one prompt if short of time.'))
+],
+mirayah:[
+ topic('en-m-phonics','Vowel teams',A1+'year 1, vowel digraphs (revision)',M_VOWEL,3,e=>['Fill the gap: '+e[0]+'   ( '+opts(e.slice(1))+' )',e[1]]),
+ topic('en-m-syllables','Two-part words',POS+'year 2 reading, accurate reading of words of two or more syllables',M_SYL,3,choose),
+ topic('en-m-spelling','Spelling — circle the right one',A1+'year 2, common exception words and year 1 and 2 words',M_SPELL,3,spell),
+ topic('en-m-punct','Capitals and full stops',A2+'year 2, sentence punctuation and commas in lists',M_PUNCT,2,punctRow),
+ topic('en-m-plurals','One and many',A1+'years 1 and 2, adding -s and -es to make plurals',M_PLURAL,3,choose),
+ topic('en-m-past','Yesterday words',A2+'year 2, correct use of present and past tense',M_PAST,3,choose),
+ topic('en-m-contractions','Short forms',A1+'year 2, contractions',M_CONTR,3,choose),
+ topic('en-m-wordclass','Noun, verb or adjective?',A2+'year 2, terminology noun, verb and adjective',M_CLASS,3,e=>[e[0]+'  The underlined word is a…   ( noun  /  verb  /  adjective )',e[1]]),
+ topic('en-m-nonfiction','Tiny fact read',POS+'year 2 reading, non-fiction',M_FACT,2,read),
+ topic('en-m-poetry','Poem time',POS+'year 2 reading, listening to and discussing poetry',M_POEM,2,poem),
+ topic('en-m-readaloud','Read aloud',POS+'year 2 reading, reading aloud accurately',M_ALOUD,3,openRow('clear, smooth reading; help gently with hard words.'))
+]};
+})();
+
+const TOPICS_SCIENCE=(function(){
+/* Bank row: [group, question, answer, why?]. Rows sharing a group never appear on the same sheet. */
+function topic(id,h,src,n,bank){
+ return{id:id,h:h,src:src,gen:function(){
+  const used={},picked=[];
+  function take(list,count){shuf(list).forEach(function(r){if(count>0&&!used[r[0]]){used[r[0]]=1;picked.push(r);count--;}});}
+  const why=bank.filter(function(r){return r[3];}),rest=bank.filter(function(r){return !r[3];});
+  take(rest,n-1);take(why,1);
+  return{items:picked.map(function(r,i){return (i+1)+')  '+r[1];}),
+         ans:picked.map(function(r,i){return (i+1)+')  '+r[2];}),write:1};
+ }};
+}
+const EN='England National Curriculum, Science: ';
+
+const sarah=[
+topic('sci-s-nutrition','Food and nutrition',EN+'Year 3, Animals including humans (nutrition)',3,[
+ ['protein','Which food group mainly helps your body grow and repair itself? Give one food rich in it.','proteins; accept dal, beans, chickpeas, milk, curd, paneer, eggs, fish, meat, nuts or soya'],
+ ['carb','Rice, roti and potatoes are rich in carbohydrates. What do carbohydrates mainly give your body?','energy'],
+ ['calcium','Name one mineral that helps build strong bones and teeth, and one food that contains it.','calcium; accept milk, curd, paneer, cheese, ragi or sesame seeds'],
+ ['fibre','What does fibre in food help your body to do?','helps food move through the gut (helps digestion and prevents constipation)'],
+ ['vitc','Name two foods that are good sources of vitamin C.','accept any two: amla, guava, orange, lemon, sweet lime, tomato, capsicum, kiwi, strawberry'],
+ ['plant','Plants can make their own food. How do humans and other animals get their nutrition?','by eating food (plants or other animals); animals cannot make their own food'],
+ ['balance','Why is it healthier to eat many kinds of food than to eat only rice every day?','different foods give different nutrients; rice alone does not give enough protein, vitamins, minerals and fibre',1],
+ ['fruit','Why is a whole orange usually a better choice than a glass of orange juice?','the whole fruit keeps more fibre; juice often uses several oranges, so more sugar is taken in quickly',1],
+ ['water','Why do you need to drink more water on a hot day?','you sweat more to cool down, so your body loses water that must be replaced',1],
+ ['sweets','Sweets give energy. Why should we still eat them only now and then?','lots of sugar can cause tooth decay and unhealthy weight gain, and sweets give few other nutrients',1]
+]),
+topic('sci-s-health','Health and teeth',EN+'Year 4, Animals including humans (types of teeth); Year 6 health ideas as one step ahead',3,[
+ ['incisor','What is the job of your incisors, the flat front teeth?','cutting or biting food'],
+ ['canine','What are the pointed canine teeth used for?','gripping and tearing food'],
+ ['molar','Which teeth are wide and bumpy, and what do they do?','molars (accept premolars); they crush and grind food'],
+ ['enamel','What is the hard outer covering of a tooth called?','enamel'],
+ ['count','About how many milk teeth does a young child have, and how many teeth can an adult have?','20 milk teeth; up to 32 adult teeth'],
+ ['brush','How many times a day should you brush, and for about how long each time?','twice a day, for about 2 minutes'],
+ ['decay','Why can eating sweets often lead to holes in teeth?','bacteria in plaque feed on sugar and make acid, which damages the enamel',1],
+ ['brush','Why is it important to brush before going to sleep?','it removes food and plaque so bacteria cannot make acid on the teeth all night (less saliva flows during sleep)',1],
+ ['heart','Why does your heart beat faster when you run?','working muscles need more oxygen and food, so the heart pumps blood to them faster',1],
+ ['molar','A tiger has long, sharp canines but a cow chews with wide, flat back teeth. Why are their teeth different?','a tiger catches and tears meat; a cow grinds tough grass and plants',1],
+ ['sleep','Why does your body need a good night of sleep? Give one reason.','accept: to rest, grow, repair itself, remember what was learnt, concentrate or fight illness',1]
+]),
+topic('sci-s-space','Sun, Moon and Earth',EN+'Year 5, Earth and space',3,[
+ ['star','Is the Sun a star, a planet or a moon?','a star'],
+ ['shape','What shape are the Sun, Earth and Moon?','roughly spherical (ball-shaped)'],
+ ['day','How long does the Earth take to spin round once?','about 24 hours (one day)'],
+ ['year','How long does the Earth take to travel once round the Sun?','about 365 and a quarter days (one year)'],
+ ['moon','What does the Moon travel around, and roughly how long does one trip take?','the Earth; about 27 days (accept about a month)'],
+ ['daynight','Why do we have day and night?','the Earth spins; the side facing the Sun has day and the side facing away has night',1],
+ ['moonlight','The Moon does not make its own light. Why can we see it shine?','it reflects light from the Sun',1],
+ ['sunmove','Why does the Sun seem to move across the sky from east to west?','the Earth spins from west to east; the Sun is not circling us each day',1],
+ ['phases','Why does the Moon seem to change shape during a month?','as it orbits the Earth, we see different amounts of its sunlit half',1],
+ ['size','The Sun is much bigger than the Moon. Why do they look about the same size in our sky? (Never look straight at the Sun.)','the Sun is much farther away',1],
+ ['shadow','Why is your shadow shorter around midday than in the early morning?','the Sun is higher in the sky around midday',1]
+]),
+topic('sci-s-energy','Energy on the move','NGSS 4-PS3-2: energy is transferred by sound, light, heat and electric currents',3,[
+ ['light','Energy can move from place to place by sound, heat, electric current and one other way. Name it.','light'],
+ ['light','How does energy travel from the Sun to the Earth: by sound, by light or by electric current?','by light (accept light and other radiation, felt as heat)'],
+ ['light','In a torch that is switched on, what carries energy from the cells to the bulb?','an electric current'],
+ ['bulb','A lit torch bulb gives out light. What else does it give out, even if only a little?','heat'],
+ ['drum','You hit a drum and a friend across the room hears it. How did the energy reach your friend?','by sound: vibrations travelled through the air'],
+ ['spoon','A cool steel spoon stands in a bowl of warm dal. Which way does heat move?','from the warm dal into the cooler spoon'],
+ ['marble','A rolling marble hits a still marble. What happens to the still marble, and where did its energy come from?','it starts to move; energy was transferred from the rolling marble'],
+ ['cold','Why does a cold glass of lassi slowly become warmer on the table?','heat moves into it from the warmer air and surroundings',1],
+ ['woodspoon','Why does a wooden spoon handle feel less hot than a metal one when a grown-up stirs hot food?','wood lets heat pass through it much more slowly than metal does',1],
+ ['vibrate','A bell is ringing. Why does the ringing stop when you hold the bell tightly?','holding it stops it vibrating, so it no longer makes sound',1],
+ ['light','Sunlight reaches us through empty space. Why can we not hear any sound from the Sun?','sound needs a material such as air to travel through; space is almost empty, but light can cross it',1]
+]),
+topic('sci-s-circuits','Simple circuits (cells only)',EN+'Year 4, Electricity',3,[
+ ['loop','A circuit has a cell, wires and a bulb. What must be true about the loop for the bulb to light?','it must be complete, with no gaps, from one end of the cell through the bulb to the other end'],
+ ['switch','What happens to the bulb when you open the switch, and why?','it goes off, because there is a gap in the circuit'],
+ ['source','In a battery torch, which part supplies the energy: the cell, the switch or the bulb?','the cell (battery)'],
+ ['conductor','Which of these let electricity pass: a steel key, a rubber band, a copper coin, a plastic straw? (To test, they go in a gap in a circuit that has a cell and a bulb.)','the steel key and the copper coin (metals are conductors)'],
+ ['insul','What do we call a material that does not let electricity pass easily? Give one example.','an insulator; accept plastic, rubber, glass or dry wood'],
+ ['parts','Name three parts you could use to build a simple circuit that you can turn on and off.','accept any sensible three including a power source: cell or battery, wires, bulb or buzzer, switch'],
+ ['insul','Why are electric wires usually covered in plastic?','plastic is an insulator, so it keeps the current in the wire and protects people',1],
+ ['short','Why must you never join the two ends of a cell with only a wire?','too much current flows; the wire and cell can get very hot, burn you or damage the cell; the circuit needs a bulb or other component',1],
+ ['mains','Why must nobody ever test a circuit using a wall socket?','mains electricity is very powerful and can kill; use only battery cells, with a grown-up',1],
+ ['broken','A circuit has a new cell, but the bulb will not light. Give one possible reason and say why it stops the bulb.','accept: broken or loose bulb, broken or loose wire, open switch (each leaves a gap), or both wires on the same end of the cell (no complete loop through the cell)',1],
+ ['two','One bulb is lit by one cell. A second bulb of the same kind is added in the same single loop. What happens to the brightness, and why?','both are dimmer: the one cell now pushes current through two bulbs in a row, so less current flows',1]
+]),
+topic('sci-s-water','The water cycle',EN+'Year 4, States of matter (evaporation and condensation in the water cycle)',3,[
+ ['evap','What is it called when liquid water slowly turns into water vapour?','evaporation'],
+ ['cond','What is it called when water vapour cools and turns into liquid water?','condensation'],
+ ['rain','Name two forms in which water can fall from clouds.','accept any two: rain, snow, hail, sleet, drizzle'],
+ ['sun','Where does most of the energy that drives the water cycle come from?','the Sun'],
+ ['cloud','What are clouds made of?','tiny water droplets and/or ice crystals'],
+ ['evap','Put in order, starting with the sea: rain falls, vapour cools into clouds, water evaporates, water flows back to the sea.','water evaporates, vapour cools into clouds, rain falls, water flows back to the sea'],
+ ['cond','Why do drops form on the outside of a glass of cold water?','water vapour in the air touches the cold glass, cools and condenses',1],
+ ['dry','Why do wet clothes dry faster on a hot, sunny day than on a cool, cloudy day?','warmth makes water evaporate faster',1],
+ ['salt','Sea water is salty. Why is rain not salty like the sea?','only the water evaporates; the salt is left behind',1],
+ ['puddle','A puddle disappears after the monsoon rain stops and the Sun comes out. Where does the water go, and why can you not see it?','some soaks into the ground and some evaporates into the air as water vapour, which is invisible',1],
+ ['spread','The same cup of water is poured into a wide plate and another cup into a narrow glass. Which dries up first, and why?','the plate: more of the water surface touches the air, so it evaporates faster',1]
+]),
+topic('sci-s-rocks','Rocks and soil',EN+'Year 3, Rocks',3,[
+ ['soil','Soil contains water and air. Name two other things it is made from.','small bits of rock and rotted plant or animal matter (humus)'],
+ ['fossil','What is a fossil?','the preserved remains or traces of a living thing from long ago, usually found in rock'],
+ ['sed','In which type of rock are fossils usually found: igneous, sedimentary or metamorphic?','sedimentary'],
+ ['igneous','Which type of rock forms when melted rock cools and hardens?','igneous rock'],
+ ['test','Name two ways you could compare two rocks.','accept any two: colour, grain or crystal size, hardness (scratch test), whether water soaks in, layers, weight for the same size'],
+ ['soil','What do we call the dark part of soil made from rotted plants and animals?','humus (accept organic matter)'],
+ ['drain','Water is poured through sandy soil and through clay soil. Which drains faster, and why?','sandy soil: its grains are larger with bigger gaps between them',1],
+ ['granite','Why is granite a better choice than chalk for a kitchen worktop?','granite is hard and wears slowly; chalk is soft and crumbles',1],
+ ['layers','Why are the lowest layers of sedimentary rock usually the oldest, if the layers have not been disturbed?','they settled first and newer layers settled on top',1],
+ ['worm','Why are earthworms helpful to soil?','their tunnels let in air and water, and they help break down dead matter and mix it into the soil',1],
+ ['weather','Large rocks can slowly break into tiny pieces. Name one cause and say why it matters for soil.','accept water, wind, plant roots, temperature changes or ice; the small pieces become part of soil',1]
+])
+];
+
+const mirayah=[
+topic('sci-m-alive','Living, dead or never alive',EN+'Year 2, Living things and their habitats',2,[
+ ['stone','Is a stone living, dead or never alive?','never alive'],
+ ['mango','Is a growing mango tree living, dead or never alive?','living'],
+ ['leaf','A dry, brown leaf has fallen off a tree. Is it living, dead or never alive?','dead (it was once part of a living thing)'],
+ ['chair','A wooden chair was made from a tree. Is its wood living, dead or never alive?','dead (once alive)'],
+ ['glass','Which one was never alive: a glass bottle, a puppy or a paper bag?','the glass bottle'],
+ ['sort','Circle the living thing: spoon, snail, sock.','snail'],
+ ['car','A car can move. Why is it not alive?','it does not grow, feed itself like a living thing or have babies; accept any sensible one',1],
+ ['plant','A plant cannot walk. Why do we still call it living?','it grows, uses water, makes food and can make new plants; accept any sensible one',1],
+ ['paper','Why do we say a sheet of paper was once alive?','it is made from plants, usually trees',1],
+ ['doll','A doll has eyes and a mouth. Why is it never alive?','it cannot grow, eat, breathe or have babies; accept any sensible one',1]
+]),
+topic('sci-m-chain','Food chains',EN+'Year 2, Living things and their habitats (simple food chains)',2,[
+ ['start','What does a food chain usually start with: a plant or a lion?','a plant'],
+ ['sun','Where do plants get the light to make their food?','from the Sun'],
+ ['leaf','Fill the gap: leaf → ______ → bird. Choose: caterpillar or stone.','caterpillar'],
+ ['order','Put in order with arrows: frog, grass, grasshopper.','grass → grasshopper → frog'],
+ ['arrow','In leaf → goat, who eats whom?','the goat eats the leaf'],
+ ['mouse','In grain → mouse → owl, what does the owl eat?','the mouse'],
+ ['prey','In grass → deer → tiger, which animal is hunted?','the deer'],
+ ['plants','Why are plants so important in a food chain?','they make their own food using sunlight, and animals depend on that food',1],
+ ['order','In grass → grasshopper → frog, all the frogs go away. What might happen to the number of grasshoppers, and why?','there may be more, because frogs are no longer eating them',1],
+ ['nograss','In grass → rabbit → fox, all the grass dies. Why is that bad for the fox?','rabbits lose their food, so there may be fewer rabbits for the fox to eat',1]
+]),
+topic('sci-m-plants','Seeds and plants',EN+'Year 2, Plants',2,[
+ ['seed','Name two things a seed needs to start growing.','any two of: water, warmth, air'],
+ ['grown','Name two things a young green plant needs to stay healthy.','any two of: water, light, air, warmth'],
+ ['root','Which part of a plant takes in water from the soil?','the roots'],
+ ['root','What usually grows out of a seed first: a root or a flower?','a root'],
+ ['order','Put in order: big plant, seed, small seedling.','seed, small seedling, big plant'],
+ ['bulb','Which of these grows from a bulb: an onion plant or a mango tree?','an onion plant'],
+ ['seed','Why will a seed in a dry packet not start to grow?','it has no water',1],
+ ['grown','A green plant is left in a dark cupboard for two weeks. What happens, and why?','it turns pale or yellow and weak, because it needs light to make food',1],
+ ['grown','Why should you water a plant in a pot when its soil is dry?','the plant needs water to live and grow, and the roots take it from the soil',1],
+ ['seed','Why do most seeds not sprout inside a cold fridge?','it is too cold; seeds need warmth to start growing',1]
+]),
+topic('sci-m-hygiene','Healthy and clean',EN+'Year 2, Animals including humans (exercise, food and hygiene)',2,[
+ ['when','Name two times when you should wash your hands.','any two sensible: before eating, after the toilet, after playing outside, after touching pets, after coughing or sneezing'],
+ ['soap','What should you use with water to wash your hands well?','soap'],
+ ['sneeze','What should you cover your nose and mouth with when you sneeze?','a tissue or the inside of your elbow'],
+ ['teeth','How many times a day should you brush your teeth?','twice'],
+ ['move','Name one fun way to exercise your body.','accept any active play: running, skipping, swimming, dancing, cycling, ball games'],
+ ['food','Which is the better everyday snack: a banana or a packet of sweets?','a banana'],
+ ['soap','Why do we use soap even when our hands look clean?','germs are too small to see, and soap helps wash them off',1],
+ ['teeth','Why should you not share your toothbrush?','germs can pass from one mouth to another',1],
+ ['fruit','Why do we wash fruit before eating it?','to remove dirt and germs (and help remove sprays)',1],
+ ['sleepy','Why is sleep good for you?','it helps your body and brain rest and grow',1],
+ ['cut','You get a small cut. Why should you tell a grown-up and get it cleaned?','to keep germs out so it does not get infected',1]
+]),
+topic('sci-m-materials','The right material for the job',EN+'Year 2, Uses of everyday materials',2,[
+ ['window','Which is best for a window: glass, wood or wool?','glass'],
+ ['rain','Which is best for a raincoat: paper, cotton wool or waterproof plastic?','waterproof plastic'],
+ ['mop','Which is best for mopping up spilt water: a cotton cloth or a metal sheet?','a cotton cloth'],
+ ['pillow','What should a pillow filling be: soft or hard?','soft'],
+ ['house','Which would make a stronger wall: bricks or paper?','bricks'],
+ ['wood','Name two things that can be made from wood.','accept any two sensible: table, chair, door, pencil, spoon, bat'],
+ ['window','Why is glass useful for windows?','you can see through it and it lets light in',1],
+ ['umbrella','Why would a paper umbrella made of thin notebook paper be a poor choice in the monsoon?','it soaks up water, goes soggy and tears',1],
+ ['pan','Why are cooking pans often made of metal?','metal is strong, lets heat pass to the food and does not easily melt on a stove',1],
+ ['tyre','Why is rubber good for bicycle tyres?','it is bendy, grips the road and softens bumps; accept any one',1],
+ ['cup','Why is a steel cup a safer choice than a glass cup for a picnic?','steel does not shatter if it is dropped',1]
+]),
+topic('sci-m-changes','Can we change it back?','NGSS 2-PS1-4: some changes caused by heating or cooling can be reversed and some cannot',2,[
+ ['ice','Ice melts into water. Can the water be made into ice again?','yes, by freezing it'],
+ ['egg','A grown-up boils an egg until it is hard. Can it become a raw egg again?','no'],
+ ['dough','You roll a ball of play dough into a snake. Can you make it a ball again?','yes'],
+ ['paper','A grown-up sees an old paper burn to ash. Can the ash turn back into paper?','no'],
+ ['choc','Chocolate melts on a warm day. What can happen when it is cooled?','it becomes solid again (its shape may be different)'],
+ ['toast','Which change cannot be undone: freezing water, or toasting bread?','toasting bread'],
+ ['band','You gently stretch a rubber band and let go. What happens to its shape?','it goes back to its shape'],
+ ['mix','You mix big beads and small buttons in a bowl. Can you undo it? How?','yes, by sorting or picking them apart'],
+ ['roti','Why can a cooked roti not become soft raw dough again?','cooking has changed it into a new kind of material that cooling cannot change back',1],
+ ['ice','Why does an ice cube turn into water when it is left on a plate in a warm room?','it gets warmer and melts',1],
+ ['kulfi','Why must kulfi be kept in the freezer?','it melts when it gets warm; the cold keeps it frozen',1]
+]),
+topic('sci-m-land','Land and water','NGSS 2-ESS2-2 and 2-ESS2-3: shapes and kinds of land and water',2,[
+ ['island','What do we call land with water all around it?','an island'],
+ ['lake','What do we call a large area of still water with land all around it?','a lake (accept pond)'],
+ ['river','Is the Ganga a river, a mountain or a desert?','a river'],
+ ['himalaya','Are the Himalayas mountains or lakes?','mountains'],
+ ['desert','What do we call very dry land that gets very little rain?','a desert'],
+ ['more','Is there more water or more land on the surface of the Earth?','more water'],
+ ['hill','Which is usually taller: a hill or a mountain?','a mountain'],
+ ['sea','Is sea water salty or not salty?','salty'],
+ ['sea','Why should we not drink sea water?','it is too salty and makes the body lose water',1],
+ ['more','Why does a globe have so much blue on it?','blue shows water, and oceans cover most of the Earth',1],
+ ['flow','Why does river water flow from the mountains towards lower land?','water flows downhill',1],
+ ['snow','Why do very high mountains often have snow on top?','it is very cold high up, so water stays frozen',1]
+])
+];
+return{sarah:sarah,mirayah:mirayah};
+})();
+
 const GENS={
  sarah:{english:ws_english_sarah,maths:ws_maths_sarah,science:ws_science_sarah,
    swimming:li=>ws_swim('sarah',li),music:li=>ws_music('sarah',li),riding:li=>ws_riding('sarah',li),madhurim:li=>ws_madhurim('sarah',li)},
  mirayah:{english:ws_english_mirayah,maths:ws_maths_mirayah,science:ws_science_mirayah,
    swimming:li=>ws_swim('mirayah',li),music:li=>ws_music('mirayah',li),riding:li=>ws_riding('mirayah',li),madhurim:li=>ws_madhurim('mirayah',li)}
 };
+
+/* ===== AGE-GAP SKILL BUILDERS (2026-11-29 age audit) — extra blocks on academic sheets, independent of rung ===== */
+const TOPICS={maths:TOPICS_MATHS,english:TOPICS_ENGLISH,science:TOPICS_SCIENCE};
+const TOPIC_COUNT={sarah:2,mirayah:1}; /* little one stays short */
+const TOPIC_OPEN=/story|letter|info|read-?aloud/i; /* writing/reading tasks: no single answer, not scored */
+function addTopics(ws,gk,sk){shuf(TOPICS[sk][gk]).slice(0,TOPIC_COUNT[gk]).forEach(t=>{const g=t.gen(),open=TOPIC_OPEN.test(t.id);
+  ws.blocks.push({h:'★ Skill builder — '+t.h+(g.items.length>1&&/story|letter|info/i.test(t.id)?' (choose one)':''),items:g.items,write:open?3:g.write,ungraded:open});ws.ans.push('★ '+t.h+': '+g.ans.join('  '));});return ws;}
+['maths','english','science'].forEach(sk=>['sarah','mirayah'].forEach(gk=>{const base=GENS[gk][sk];GENS[gk][sk]=(...x)=>addTopics(base(...x),gk,sk);}));
 
 /* ===== RENDER WORKSHEET (paper) ===== */
 function wsHTML(ws){let h='<div class="sheet"><h1>'+ws.title+'</h1><div class="s">'+ws.sub+'</div>'
