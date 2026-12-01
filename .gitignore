@@ -19,3 +19,8 @@ sources/maths/Singapore Primary*
 sources/maths/mypals-here-*
 sources/science/mypals-here-*
 sources/english/wordly-wise-*
+
+# private: school work, curriculum books and notes stay on this Mac only (public repo)
+/content/
+/sources/
+/docs/
